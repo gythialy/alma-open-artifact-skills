@@ -1,6 +1,6 @@
 # Alma Open Artifact skills
 
-Open Artifact skills and artifact types for [Alma](https://alma.sh/): a per-thread bridge that brings Artifact comments back to the right conversation, a design-quality gate, and a `verify` type for evidence-backed acceptance.
+Open Artifact skills and artifact types for [Alma](https://alma.now/): a per-thread bridge that brings Artifact comments back to the right conversation, a design-quality gate, and a `verify` type for evidence-backed acceptance.
 
 This repo contains only the Alma-side adaptation and the artifact types written for it. The upstream Open Artifact skill is installed separately and is not vendored here.
 
