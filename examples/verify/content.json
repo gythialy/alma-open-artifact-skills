@@ -1,0 +1,80 @@
+{
+  "title": "Example acceptance",
+  "subject": "Example app · Timer screen",
+  "theme": "both",
+  "updatedAt": "2026-11-29T10:00:00Z",
+  "views": [
+    {
+      "role": "approved",
+      "theme": "light",
+      "label": "Approved · light",
+      "source": "OA snapshot",
+      "image": "approved-light.png",
+      "sha256": "<sha256-of-approved-light.png>",
+      "note": "Focus state"
+    },
+    {
+      "role": "actual",
+      "theme": "light",
+      "label": "Built · light",
+      "source": "AVD screenshot · synthetic device",
+      "image": "actual-light.png",
+      "sha256": "<sha256-of-actual-light.png>",
+      "note": "Same state"
+    },
+    {
+      "role": "approved",
+      "theme": "dark",
+      "label": "Approved · dark",
+      "source": "OA snapshot",
+      "image": "approved-dark.png",
+      "sha256": "<sha256-of-approved-dark.png>",
+      "note": "Independently mapped dark scheme"
+    },
+    {
+      "role": "actual",
+      "theme": "dark",
+      "label": "Built · dark",
+      "source": "AVD screenshot · synthetic device",
+      "image": "actual-dark.png",
+      "sha256": "<sha256-of-actual-dark.png>",
+      "note": "Same state"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "theme": "both",
+      "text": "Timer and task list share one vertical rhythm",
+      "requirement": "8px step",
+      "observed": "8px",
+      "command": "<test command>",
+      "output": "PASS",
+      "result": "pass",
+      "verdict": "",
+      "verdictNote": "",
+      "verdictAt": "",
+      "reviewer": ""
+    },
+    {
+      "id": "c2",
+      "theme": "dark",
+      "text": "Dark error text meets AA",
+      "requirement": ">= 4.5:1",
+      "observed": "5.70:1",
+      "command": "<contrast script>",
+      "output": "ratio 5.70:1 · AA pass (normal text)",
+      "result": "pass",
+      "verdict": "",
+      "verdictNote": "",
+      "verdictAt": "",
+      "reviewer": ""
+    }
+  ],
+  "notVerified": [
+    {
+      "text": "Screen reader at 200% zoom",
+      "why": "No screen reader available"
+    }
+  ]
+}

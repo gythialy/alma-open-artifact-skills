@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verify · 验收台账</title>
+    <link rel="stylesheet" href="artifact-type/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 id="title">验收台账</h1>
+        <div class="meta">
+          <span id="subject"></span>
+          <span id="theme"></span>
+          <span id="updated"></span>
+        </div>
+        <div class="tally" id="tally" aria-label="判定汇总"></div>
+      </header>
+
+      <section id="compare-section">
+        <div class="section-head">
+          <h2>批准稿 / 实现</h2>
+          <span class="hint">证据类型与 sha256 随图展示</span>
+        </div>
+        <div class="views" id="views"></div>
+      </section>
+
+      <section id="claims-section">
+        <div class="section-head">
+          <h2>证据台账</h2>
+          <span class="hint">展开可看命令与原始输出</span>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="按主题筛选"></div>
+        <div id="claims"></div>
+      </section>
+
+      <section id="not-section">
+        <h2>未验证项</h2>
+        <ul class="not-verified" id="not-verified"></ul>
+      </section>
+
+      <div class="bar">
+        <button type="button" id="save">保存判定</button>
+        <button type="button" id="export">导出 JSON</button>
+        <button type="button" id="send">把判定发给 agent</button>
+        <span class="status" id="status" role="status" aria-live="polite"></span>
+      </div>
+    </main>
+
+    <script>
+      // artifact.json
+      var key = "verify";
+      var capabilities = {
+        artifact: {},
+        downloads: {},
+        comments: {},
+        user: {},
+      };
+      var monitoring = {};
+      // end of artifact.json
+
+      (async function () {
+        var oa = window.openArtifact;
+        var self = await oa.use("artifact");
+        var downloads = await oa.use("downloads");
+        var comments = await oa.use("comments");
+        var user = await oa.use("user");
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var content = {
+          title: "",
+          subject: "",
+          theme: "both",
+          updatedAt: "",
+          views: [],
+          claims: [],
+          notVerified: [],
+        };
+        var filter = "all";
+        var reviewer = "审阅者";
+
+        try {
+          var me = user && (await user.me());
+          if (me && me.name) reviewer = me.name;
+        } catch (e) {
+          /* reviewer stays generic */
+        }
+
+        try {
+          var res = await fetch("content.json", { cache: "no-store" });
+          if (res.ok) content = await res.json();
+        } catch (e) {
+          /* no content yet */
+        }
+        content.views = Array.isArray(content.views) ? content.views : [];
+        content.claims = Array.isArray(content.claims) ? content.claims : [];
+        content.notVerified = Array.isArray(content.notVerified) ? content.notVerified : [];
+
+        function el(tag, cls, text) {
+          var node = document.createElement(tag);
+          if (cls) node.className = cls;
+          if (text !== undefined && text !== null) node.textContent = String(text);
+          return node;
+        }
+        function pill(label, kind) {
+          return el("span", "pill " + (kind || "none"), label);
+        }
+        function shortSha(value) {
+          var s = value ? String(value) : "";
+          return s.length > 13 ? s.slice(0, 7) + "…" + s.slice(-5) : s;
+        }
+        function resultLabel(value) {
+          return (
+            { pass: "✓ 通过", fail: "× 未通过", "not-verified": "? 未验证" }[value] || "— 无结论"
+          );
+        }
+        function resultKind(value) {
+          return { pass: "pass", fail: "fail", "not-verified": "none" }[value] || "none";
+        }
+        function verdictLabel(value) {
+          return { pass: "判定 通过", reject: "判定 驳回", waive: "判定 豁免" }[value] || "";
+        }
+        function status(text) {
+          $("status").textContent = text;
+        }
+
+        function renderHeader() {
+          var title = content.title || "验收台账";
+          document.title = title;
+          $("title").textContent = title;
+          $("subject").textContent = content.subject || "未填写对象";
+          $("theme").textContent = "主题：" + (content.theme || "both");
+          $("updated").textContent = content.updatedAt ? "更新：" + content.updatedAt : "";
+          var tally = $("tally");
+          tally.replaceChildren();
+          var passed = content.claims.filter(function (c) {
+            return c.verdict === "pass";
+          }).length;
+          var rejected = content.claims.filter(function (c) {
+            return c.verdict === "reject";
+          }).length;
+          var waived = content.claims.filter(function (c) {
+            return c.verdict === "waive";
+          }).length;
+          var open = content.claims.length - passed - rejected - waived;
+          tally.append(
+            pill("通过 " + passed, "pass"),
+            pill("驳回 " + rejected, "fail"),
+            pill("豁免 " + waived, "waive"),
+            pill("待判定 " + open, "none"),
+            pill("未验证 " + content.notVerified.length, "none"),
+          );
+        }
+
+        function renderViews() {
+          var box = $("views");
+          box.replaceChildren();
+          content.views.forEach(function (view) {
+            var card = el("div", "view");
+            var head = el("div", "view-head");
+            head.append(
+              el("h3", "", view.label || (view.role === "actual" ? "实现" : "批准稿")),
+              pill(view.theme || "both", "theme"),
+            );
+            card.append(head);
+            if (view.image) {
+              var img = el("img");
+              img.src = view.image;
+              img.alt = (view.label || "证据图") + " · " + (view.theme || "both");
+              img.loading = "lazy";
+              card.append(img);
+            } else {
+              card.append(el("div", "placeholder", "尚无截图，请让 agent 写入证据图"));
+            }
+            var caption = el("div", "caption");
+            caption.append(el("span", "", "来源：" + (view.source || "未注明")));
+            if (view.sha256) {
+              var sha = el("span", "mono", "sha256 " + shortSha(view.sha256));
+              sha.title = view.sha256;
+              caption.append(sha);
+            }
+            if (view.note) caption.append(el("span", "", view.note));
+            card.append(caption);
+            box.append(card);
+          });
+          if (!content.views.length) {
+            $("compare-section").hidden = false;
+            box.append(
+              el("div", "placeholder", "还没有对比图：让 agent 写入 approved / actual 两份证据。"),
+            );
+          }
+        }
+
+        function verdictRow(claim) {
+          var row = el("div", "verdicts");
+          [
+            ["pass", "通过"],
+            ["reject", "驳回"],
+            ["waive", "豁免"],
+          ].forEach(function (pair) {
+            var button = el("button", "", pair[1]);
+            button.type = "button";
+            button.setAttribute("aria-pressed", String(claim.verdict === pair[0]));
+            button.addEventListener("click", function () {
+              claim.verdict = claim.verdict === pair[0] ? "" : pair[0];
+              if (claim.verdict) {
+                claim.verdictAt = new Date().toISOString();
+                claim.reviewer = reviewer;
+              } else {
+                claim.verdictAt = "";
+                claim.reviewer = "";
+              }
+              status(pair[1] + "：" + claim.id + "（保存后生效）");
+              render();
+            });
+            row.append(button);
+          });
+          var comment = el("button", "", "评论这一条");
+          comment.type = "button";
+          comment.disabled = !comments;
+          comment.title = comments ? "" : "此环境没有评论能力";
+          if (comments) {
+            comment.addEventListener("click", async function () {
+              try {
+                await comments.openComposer({ element: row });
+              } catch (e) {
+                status("评论未打开：" + e.message);
+              }
+            });
+          }
+          row.append(comment);
+          return row;
+        }
+
+        function renderClaims() {
+          var box = $("claims");
+          box.replaceChildren();
+          var filters = $("filters");
+          filters.replaceChildren();
+          [
+            ["all", "全部"],
+            ["light", "亮"],
+            ["dark", "暗"],
+            ["both", "两套"],
+          ].forEach(function (pair) {
+            var button = el("button", "", pair[1]);
+            button.type = "button";
+            button.setAttribute("aria-pressed", String(filter === pair[0]));
+            button.addEventListener("click", function () {
+              filter = pair[0];
+              render();
+            });
+            filters.append(button);
+          });
+
+          var shown = content.claims.filter(function (c) {
+            return filter === "all" || c.theme === filter;
+          });
+          shown.forEach(function (claim) {
+            var card = el("div", "claim");
+            var head = el("div", "claim-head");
+            head.append(el("span", "claim-id", claim.id || "—"));
+            head.append(el("span", "claim-text", claim.text || "未填写结论"));
+            head.append(pill(resultLabel(claim.result), resultKind(claim.result)));
+            head.append(pill(claim.theme || "both", "theme"));
+            if (claim.verdict) head.append(pill(verdictLabel(claim.verdict), claim.verdict));
+            card.append(head);
+
+            if (claim.requirement || claim.observed) {
+              var spec = el("div", "claim.spec");
+              if (claim.requirement) spec.append(el("span", "", "要求：" + claim.requirement));
+              if (claim.observed) spec.append(el("span", "", "实测：" + claim.observed));
+              card.append(spec);
+            }
+
+            if (claim.command || claim.output) {
+              var details = el("details");
+              details.append(el("summary", "", "原始证据"));
+              var pre = el(
+                "pre",
+                "",
+                "$ " + (claim.command || "(未记录命令)") + "\n" + (claim.output || "(未记录输出)"),
+              );
+              details.append(pre);
+              card.append(details);
+            }
+
+            card.append(verdictRow(claim));
+            var note = el("textarea", "verdict-note");
+            note.rows = 2;
+            note.placeholder = "判定理由（可选）";
+            note.value = claim.verdictNote || "";
+            note.addEventListener("input", function () {
+              claim.verdictNote = note.value;
+            });
+            card.append(note);
+            if (claim.verdictAt) {
+              card.append(el("div", "muted mono", claim.reviewer + " · " + claim.verdictAt));
+            }
+            box.append(card);
+          });
+          if (!shown.length) {
+            box.append(
+              el(
+                "div",
+                "empty",
+                content.claims.length
+                  ? "这个主题下没有结论。"
+                  : "还没有结论：让 agent 写入带命令和原始输出的 claims。",
+              ),
+            );
+          }
+        }
+
+        function renderNotVerified() {
+          var box = $("not-verified");
+          box.replaceChildren();
+          content.notVerified.forEach(function (item) {
+            var li = el("li");
+            li.append(el("strong", "", item.text || "未命名项"));
+            li.append(el("div", "muted", "原因：" + (item.why || "未说明")));
+            box.append(li);
+          });
+          if (!content.notVerified.length) box.append(el("li", "muted", "无"));
+        }
+
+        function render() {
+          renderHeader();
+          renderViews();
+          renderClaims();
+          renderNotVerified();
+        }
+
+        $("save").addEventListener("click", async function () {
+          if (!self) {
+            status("此环境不能保存文件");
+            return;
+          }
+          content.updatedAt = new Date().toISOString();
+          var ifMatch = {};
+          try {
+            var sync = await self.sync();
+            var files = sync.files || {};
+            ifMatch["content.json"] = files["content.json"] ? files["content.json"].sha256 : null;
+          } catch (e) {
+            ifMatch["content.json"] = null;
+          }
+          try {
+            await self.publish(
+              { "content.json": JSON.stringify(content, null, 2) + "\n" },
+              { ifMatch: ifMatch },
+            );
+            status("已保存到 content.json");
+            renderHeader();
+          } catch (e) {
+            status("保存失败：" + e.message);
+          }
+        });
+
+        $("export").addEventListener("click", function () {
+          if (!downloads) {
+            status("此环境不能导出文件");
+            return;
+          }
+          downloads.save({ filename: "content.json", data: JSON.stringify(content, null, 2) });
+          status("已导出 content.json");
+        });
+
+        $("send").addEventListener("click", async function () {
+          if (!comments) {
+            status("此环境不能发给 agent");
+            return;
+          }
+          var lines = content.claims
+            .filter(function (c) {
+              return c.verdict;
+            })
+            .map(function (c) {
+              return (
+                c.id + " → " + verdictLabel(c.verdict) + (c.verdictNote ? "：" + c.verdictNote : "")
+              );
+            });
+          var text = lines.length ? lines.join("\n") : "尚无判定";
+          try {
+            await comments.sendToAgent({
+              label: "Verify 判定",
+              text: text,
+              subject: content.subject || content.title || "",
+            });
+            status("已发给 agent");
+          } catch (e) {
+            status("发送失败：" + e.message);
+          }
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

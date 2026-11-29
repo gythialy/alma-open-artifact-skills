@@ -1,0 +1,15 @@
+{
+  "slug": "verify",
+  "uid": "92a5bc4a-8ef4-49b4-9491-7af416dd5963",
+  "name": "Verify",
+  "title": "Verify",
+  "description": "An acceptance gate: approved design beside the built screen, a claim ledger with raw evidence, and Pass / Reject / Waive decisions sent back to the agent.",
+  "artifactTitle": "Untitled verify",
+  "version": "0.1.0",
+  "skill": "SKILL.md",
+  "intents": ["verify", "acceptance", "evidence ledger"],
+  "when": "The built result must be accepted against an approved design, and each claim needs to carry raw evidence and a recordable verdict.",
+  "engines": {
+    "openArtifact": ">=1"
+  }
+}
