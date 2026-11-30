@@ -33,6 +33,7 @@ OA design 能渲染 **app 风格画板**，不是原生 app runtime。
 - 真实原生渲染证据只来自 Compose Preview / AVD / Xcode Simulator，标注为实现验收，不叫设计稿。
 - 平台风格与案例来源走 `platform-design-reference`：Android 用 M3 + 官方样例，iOS 用 HIG；参考来源放开放宽，但必须写来源和借用点。
 - 参考案例含亮/暗模式时，关键屏幕必须成对交付（light/dark artboards 或可切换原型）；共用布局/组件/状态，颜色分别映射，禁止反相。每块画板仍只取一次 OA snapshot，证据按主题分开报。
+- 如果一次 page snapshot 里同时含亮/暗画板，可以从**同一张 snapshot** 裁出 light/dark approved 图；source 写 `OA snapshot crop`，sha256 用裁图后的真实 hash。不要把裁图标成新 snapshot，也不要用同一个 hash 假装两套主题证据。
 
 ## 何时用
 

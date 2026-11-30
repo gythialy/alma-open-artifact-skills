@@ -55,6 +55,12 @@ A `verify` artifact stores its content in `content.json`. Claims carry the exact
 
 Architecture and message flow are in [architecture.md](docs/architecture.md).
 
+## Workflow rules
+
+Publish `verify` only after a built result exists. Keep `command`, `output`, `observed`, and `note` separate: `output` is verbatim stdout, `observed` may be derived only when its counting command is recorded, and `note` carries human judgment. For paired themes, ship one view pair per theme; cropped approved images must be labelled `OA snapshot crop` and hashed from the crop. Record repo/worktree/branch/base when acceptance work happens in a git worktree.
+
+The SportEditor case that motivated these rules is summarized in [workflow lessons](docs/workflow-lessons.md).
+
 ## Checks
 
 ```bash

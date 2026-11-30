@@ -24,6 +24,18 @@ Do not use it when:
 
 `visual-qa` stays the read-only reviewer that produces findings. Verify stores those findings as claims and collects the verdict. `design-router` routes "implementation acceptance / evidence ledger" requests here.
 
+## Preflight gate
+
+Before publishing a Verify artifact, all of these must be true:
+
+- A runnable result exists: build, test, or rendered screen. No empty ledger for a future implementation.
+- At least one real command has been run and its raw stdout is available.
+- Implementation evidence exists: a test output, AVD/device screenshot, or simulator capture. Name what produced it.
+- Image hashes are computed from the actual files in the artifact folder.
+- The acceptance subject is traceable: repo, worktree path, branch, and base commit when the work lives in a git worktree. Do not describe a worktree as a new repository.
+
+If any item is missing, write a plain progress report and come back after the built result exists.
+
 ## Prerequisites and how to call Open Artifact
 
 The type is installed at user scope in `~/.agents/artifact-types/verify`. Build against the live server on port 4800. In Alma, attach the thread first so comments route back to this session:
@@ -54,49 +66,49 @@ To revise an existing artifact, find it with `oa artifact '{"action":"list"}'` a
 
 ### Top level
 
-| Field | Type | Meaning |
-|---|---|---|
-| `title` | string | Short noun phrase used as the page and shell title |
-| `subject` | string | What is being accepted, e.g. `Fermata · Settings / Skip periods` |
-| `theme` | `light` \| `dark` \| `both` | Display only; actual evidence lives in `views` and `claims` |
-| `updatedAt` | ISO 8601 string | Set by Save; you may write the initial value |
-| `views[]` | array | Evidence images, one card per entry |
-| `claims[]` | array | Ledger rows; one row per checkable requirement |
-| `notVerified[]` | array | Things that could not be checked, with the reason |
+| Field           | Type                        | Meaning                                                          |
+| --------------- | --------------------------- | ---------------------------------------------------------------- |
+| `title`         | string                      | Short noun phrase used as the page and shell title               |
+| `subject`       | string                      | What is being accepted, e.g. `Fermata · Settings / Skip periods` |
+| `theme`         | `light` \| `dark` \| `both` | Display only; actual evidence lives in `views` and `claims`      |
+| `updatedAt`     | ISO 8601 string             | Set by Save; you may write the initial value                     |
+| `views[]`       | array                       | Evidence images, one card per entry                              |
+| `claims[]`      | array                       | Ledger rows; one row per checkable requirement                   |
+| `notVerified[]` | array                       | Things that could not be checked, with the reason                |
 
 ### `views[]`
 
-| Field | Meaning |
-|---|---|
-| `role` | `approved` (the design that was signed off) or `actual` (the built result) |
-| `theme` | `light`, `dark` or `both` |
-| `label` | Card heading, e.g. `Approved · light` |
-| `source` | Exact provenance: `OA snapshot`, `AVD screenshot · Pixel 6a API 34`, `Xcode Simulator screenshot`, etc. |
-| `image` | Relative filename in the artifact folder, or a URL returned by `assets.upload` |
-| `sha256` | Hash of that image; get it with `shasum -a 256 <file>` |
-| `note` | Optional state description, e.g. `Focus state` |
+| Field    | Meaning                                                                                                                     |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `role`   | `approved` (the design that was signed off) or `actual` (the built result)                                                  |
+| `theme`  | `light`, `dark` or `both`                                                                                                   |
+| `label`  | Card heading, e.g. `Approved · light`                                                                                       |
+| `source` | Exact provenance: `OA snapshot`, `OA snapshot crop`, `AVD screenshot · Pixel 6a API 34`, `Xcode Simulator screenshot`, etc. |
+| `image`  | Relative filename in the artifact folder, or a URL returned by `assets.upload`                                              |
+| `sha256` | Hash of that image; get it with `shasum -a 256 <file>`                                                                      |
+| `note`   | Optional state description, e.g. `Focus state`                                                                              |
 
 ### `claims[]`
 
-| Field | Meaning |
-|---|---|
-| `id` | Stable short id (`c1`, `c2`). Comments stay anchored to it across revisions. |
-| `theme` | `light`, `dark` or `both`; the page filter uses this |
-| `text` | The requirement in one sentence |
-| `requirement` | Expected value |
-| `observed` | Measured value |
-| `command` | The exact command you ran |
-| `output` | Verbatim raw output; embedded newlines are fine |
-| `result` | `pass`, `fail` or `not-verified` — your evidence-based conclusion |
-| `verdict` | `""`, `pass`, `reject` or `waive` — **reviewer-owned; leave empty** |
-| `verdictNote`, `verdictAt`, `reviewer` | Reviewer-owned; leave empty |
+| Field                                  | Meaning                                                                      |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| `id`                                   | Stable short id (`c1`, `c2`). Comments stay anchored to it across revisions. |
+| `theme`                                | `light`, `dark` or `both`; the page filter uses this                         |
+| `text`                                 | The requirement in one sentence                                              |
+| `requirement`                          | Expected value                                                               |
+| `observed`                             | Measured value                                                               |
+| `command`                              | The exact command you ran                                                    |
+| `output`                               | Verbatim raw output; embedded newlines are fine                              |
+| `result`                               | `pass`, `fail` or `not-verified` — your evidence-based conclusion            |
+| `verdict`                              | `""`, `pass`, `reject` or `waive` — **reviewer-owned; leave empty**          |
+| `verdictNote`, `verdictAt`, `reviewer` | Reviewer-owned; leave empty                                                  |
 
 ### `notVerified[]`
 
-| Field | Meaning |
-|---|---|
-| `text` | What could not be checked |
-| `why` | Concrete blocker, e.g. `No screen reader on this machine` |
+| Field  | Meaning                                                   |
+| ------ | --------------------------------------------------------- |
+| `text` | What could not be checked                                 |
+| `why`  | Concrete blocker, e.g. `No screen reader on this machine` |
 
 ### Complete paired-theme example
 
@@ -107,14 +119,72 @@ To revise an existing artifact, find it with `oa artifact '{"action":"list"}'` a
   "theme": "both",
   "updatedAt": "2026-11-29T10:00:00Z",
   "views": [
-    { "role": "approved", "theme": "light", "label": "Approved · light", "source": "OA snapshot", "image": "approved-light.png", "sha256": "replace-with-real-sha256", "note": "Focus state" },
-    { "role": "actual", "theme": "light", "label": "Built · light", "source": "AVD screenshot · Pixel 6a API 34", "image": "actual-light.png", "sha256": "replace-with-real-sha256", "note": "Same state" },
-    { "role": "approved", "theme": "dark", "label": "Approved · dark", "source": "OA snapshot", "image": "approved-dark.png", "sha256": "replace-with-real-sha256", "note": "Independently mapped dark scheme" },
-    { "role": "actual", "theme": "dark", "label": "Built · dark", "source": "AVD screenshot · Pixel 6a API 34", "image": "actual-dark.png", "sha256": "replace-with-real-sha256", "note": "Same state" }
+    {
+      "role": "approved",
+      "theme": "light",
+      "label": "Approved · light",
+      "source": "OA snapshot",
+      "image": "approved-light.png",
+      "sha256": "replace-with-real-sha256",
+      "note": "Focus state"
+    },
+    {
+      "role": "actual",
+      "theme": "light",
+      "label": "Built · light",
+      "source": "AVD screenshot · Pixel 6a API 34",
+      "image": "actual-light.png",
+      "sha256": "replace-with-real-sha256",
+      "note": "Same state"
+    },
+    {
+      "role": "approved",
+      "theme": "dark",
+      "label": "Approved · dark",
+      "source": "OA snapshot",
+      "image": "approved-dark.png",
+      "sha256": "replace-with-real-sha256",
+      "note": "Independently mapped dark scheme"
+    },
+    {
+      "role": "actual",
+      "theme": "dark",
+      "label": "Built · dark",
+      "source": "AVD screenshot · Pixel 6a API 34",
+      "image": "actual-dark.png",
+      "sha256": "replace-with-real-sha256",
+      "note": "Same state"
+    }
   ],
   "claims": [
-    { "id": "c1", "theme": "both", "text": "Start and parent labels share the left edge", "requirement": "≤ 0.5pt", "observed": "0pt", "command": "go test ./internal/prefs -run TestGeometry", "output": "ok  \tapp/internal/prefs\t0.42s\nPASS", "result": "pass", "verdict": "", "verdictNote": "", "verdictAt": "", "reviewer": "" },
-    { "id": "c2", "theme": "dark", "text": "Dark error text meets AA", "requirement": "≥ 4.5:1", "observed": "5.70:1", "command": "python3 contrast.py '#6cc5a8' '#202622'", "output": "ratio 5.70:1 · AA pass (normal text)", "result": "pass", "verdict": "", "verdictNote": "", "verdictAt": "", "reviewer": "" }
+    {
+      "id": "c1",
+      "theme": "both",
+      "text": "Start and parent labels share the left edge",
+      "requirement": "≤ 0.5pt",
+      "observed": "0pt",
+      "command": "go test ./internal/prefs -run TestGeometry",
+      "output": "ok  \tapp/internal/prefs\t0.42s\nPASS",
+      "result": "pass",
+      "verdict": "",
+      "verdictNote": "",
+      "verdictAt": "",
+      "reviewer": ""
+    },
+    {
+      "id": "c2",
+      "theme": "dark",
+      "text": "Dark error text meets AA",
+      "requirement": "≥ 4.5:1",
+      "observed": "5.70:1",
+      "command": "python3 contrast.py '#6cc5a8' '#202622'",
+      "output": "ratio 5.70:1 · AA pass (normal text)",
+      "result": "pass",
+      "verdict": "",
+      "verdictNote": "",
+      "verdictAt": "",
+      "reviewer": ""
+    }
   ],
   "notVerified": [
     { "text": "Screen reader at 200% zoom", "why": "No screen reader on this machine" }
@@ -126,11 +196,23 @@ Replace every `replace-with-real-sha256` with the output of `shasum -a 256`. A m
 
 ## Evidence rules
 
+- Keep four text classes separate:
+
+```text
+command = a command that can actually be run in the stated environment
+output  = verbatim tool stdout, including every pass/fail line it printed
+observed = measured or derived value; if derived, include the counting command
+note     = human explanation, never pasted into output
+```
+
+- Do not use undefined aliases in `command`. If a wrapper such as `oa` is used in prose, expand it to the executable CLI command in the ledger.
+- Never write "visually inspected", "looks correct", or "passed" into `output`. Put judgment in `note` or `verdictNote`.
 - `result` is what you actually ran. `verdict` belongs to the reviewer. Never set or change a verdict yourself.
 - A claim with `result: "pass"` must carry both `command` and `output`, with the output quoted verbatim. Never collapse it into the word "passed".
 - If a check cannot be run, put it in `notVerified` with the concrete reason. Do not turn it into a pass or drop it silently.
 - Design evidence is an Open Artifact snapshot only. Implementation evidence must name what produced it: AVD, Xcode Simulator, a device screenshot, or the real test command. DOM measurements and contrast scripts are numeric supplements, not image substitutes.
 - For paired themes, ship one `approved` / `actual` view per theme and label each claim `light`, `dark` or `both`. Never derive one theme from the other.
+- If light/dark approved images are cropped from the same OA page snapshot, label the source `OA snapshot crop` and hash the cropped file. Do not reuse the page hash and pretend the two theme cards are independent captures.
 - Keep claim IDs stable across revisions. Changing `c1` to mean something else breaks anchored comments.
 - A `fail` result is fine to record. It is evidence that the built result does not yet match, not a reason to hide the claim.
 
@@ -175,14 +257,14 @@ oa artifact '{"action":"call","url":"<url>","name":"snapshot","args":{"width":39
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `unknown_action: verify has no action check` | Use `types check verify`; artifact actions are `info` and `snapshot` |
-| Save says `此环境不能保存文件` | You opened the inner frame URL. Open `view_url` in the in-app browser instead, so the shell injects capabilities |
-| Save returns `conflict` | Someone edited `content.json`; re-read and merge before writing |
-| An image card is blank | The `image` path must be relative to the artifact root or an `assets.upload` URL; confirm the file exists and recompute the hash |
-| A file path is rejected as `not_granted` | Write it through `artifact publish` with a `files` object instead of your own file tools |
-| The verdict buttons do nothing | Check that you opened `view_url` from the owning session; an unowned artifact cannot send comments back |
+| Symptom                                      | Fix                                                                                                                              |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `unknown_action: verify has no action check` | Use `types check verify`; artifact actions are `info` and `snapshot`                                                             |
+| Save says `此环境不能保存文件`               | You opened the inner frame URL. Open `view_url` in the in-app browser instead, so the shell injects capabilities                 |
+| Save returns `conflict`                      | Someone edited `content.json`; re-read and merge before writing                                                                  |
+| An image card is blank                       | The `image` path must be relative to the artifact root or an `assets.upload` URL; confirm the file exists and recompute the hash |
+| A file path is rejected as `not_granted`     | Write it through `artifact publish` with a `files` object instead of your own file tools                                         |
+| The verdict buttons do nothing               | Check that you opened `view_url` from the owning session; an unowned artifact cannot send comments back                          |
 
 ## Integration
 
