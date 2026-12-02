@@ -46,8 +46,8 @@ tail -20 ~/.config/alma/open-artifact/bridge.log
      node ~/.config/alma/skills/open-artifact/scripts/ensure-attach.mjs
    ```
    看到 `attached to …` 或 `already attached` 即成功；`attach already in progress` 表示另一个调用者正在建桥，等 1 秒再看。
-3. **检查 `~/.config/alma/hooks.json`** —— 必须是合法 JSON，事件名只能取 Alma 实际会发的那些：
-   `app.ready`、`app.willQuit`、`chat.message.willReceive` 之外还有 `chat.message.willSend`、`chat.message.didReceive`、`chat.subagent.didComplete`、`thread.activated`、`thread.created`、`thread.deleted`、`tool.didExecute`、`tool.onError`。
+3. **检查 `~/.config/alma/hooks.json`** —— 必须是合法 JSON，事件名只能取 Alma 实际会发的这十个：
+   `app.ready`、`app.willQuit`、`chat.message.willSend`、`chat.message.didReceive`、`chat.subagent.didComplete`、`thread.activated`、`thread.created`、`thread.deleted`、`tool.didExecute`、`tool.onError`。
    文件是热加载的，不用重启 Alma；**写错语法会被静默忽略**，所以改完一定跑一次第 1 步确认。
 4. **桥在跑但页面仍离线 → 看 owner** —— 页面只给 owner 的线程发消息：
    ```bash
