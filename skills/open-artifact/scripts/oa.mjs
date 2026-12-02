@@ -3,8 +3,11 @@
 // harness/session 转发。直接调 upstream 会用一个未注册的 session，OA 页面
 // 就显示「agent 不在线」——2026-12-01 15:39 就是这么掉的。
 //
+// status 也先 attach：一个只会报「没连上」却不去连的 status 是在骗人，而
+// SKILL.md / MEMORY 让 skill 在一切 OA 操作前先跑它。
+//
 // 用法：node ~/.config/alma/skills/open-artifact/scripts/oa.mjs <cmd> [args...]
-//   oa.mjs status                      # 当前线程是否已 attach
+//   oa.mjs status                      # 确保 attach，然后报告（attached=false 时 exit 1）
 //   oa.mjs artifact '{"action":"list","scope":"mine"}'
 //   oa.mjs open art_xxx
 import { execFileSync } from "node:child_process";
@@ -42,22 +45,12 @@ if (!session) {
   process.exit(2);
 }
 
-if (cmd === "status") {
-  console.log(
-    JSON.stringify(
-      { session, attached: attached(), pidFile: pidFile.replace(os.homedir(), "~"), ready: fs.existsSync(readyFile) },
-      null,
-      2,
-    ),
-  );
-  process.exit(attached() ? 0 : 1);
-}
-
 if (!cmd) {
   console.error("oa: 缺少子命令，例如 status / artifact / open / comments / data。");
   process.exit(2);
 }
 
+// Every command, status included, attaches first.
 try {
   execFileSync(process.execPath, [ensure], {
     stdio: ["ignore", "ignore", "inherit"],
@@ -66,6 +59,24 @@ try {
 } catch {
   console.error("oa: ensure-attach 失败，见 ~/.config/alma/open-artifact/bridge.log");
   process.exit(1);
+}
+
+if (cmd === "status") {
+  const ok = attached();
+  console.log(
+    JSON.stringify(
+      {
+        session,
+        attached: ok,
+        // ready 只有在 pid 活着时才算，崩溃后残留的 ready 文件不该报 true。
+        ready: ok && fs.existsSync(readyFile),
+        pidFile: pidFile.replace(os.homedir(), "~"),
+      },
+      null,
+      2,
+    ),
+  );
+  process.exit(ok ? 0 : 1);
 }
 
 try {

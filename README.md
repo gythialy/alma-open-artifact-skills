@@ -23,6 +23,7 @@ The pipeline is **stack-neutral**. A project declares its technical `stack` and 
 | `skills/08-keep-taste/`                      | Turn a design correction into a project rule or a global one, on approval                   |
 | `skills/open-artifact/`                      | Personal wrapper that attaches the current Alma thread and injects session context          |
 | `skills/open-artifact/scripts/oa.mjs`        | The only entry point: attach, then forward to the upstream CLI with the thread id           |
+| `skills/open-artifact/scripts/hook-attach.mjs` | Alma hook: attach a thread the moment it activates                                       |
 | `skills/open-artifact/scripts/ensure-attach.mjs` | Idempotent, per-thread attach                                                           |
 | `skills/open-artifact/scripts/bridge.mjs`    | Harness bridge: `wake.deliver` → Alma thread                                                |
 | `artifact-types/verify/`                     | Acceptance artifact: approved vs built, claim ledger, Pass / Reject / Waive                 |
@@ -187,7 +188,24 @@ cp -R artifact-types/verify ~/.agents/artifact-types/
 node ~/.config/alma/skills/open-artifact/scripts/oa.mjs status
 ```
 
-Expected: `attached to <session>` or `already attached`.
+Expected: `attached to <session>` or `already attached`. `status` attaches if needed, so it never reports "offline" without trying.
+
+Optionally, attach a thread the moment it activates, so an artifact page never opens on "agent offline":
+
+```bash
+cat > ~/.config/alma/hooks.json <<'JSON'
+{
+  "hooks": {
+    "thread.activated": [
+      { "matcher": ".*", "hooks": [{ "command": "node ~/.config/alma/skills/open-artifact/scripts/hook-attach.mjs", "timeout": 5000 }] }
+    ],
+    "thread.created": [
+      { "matcher": ".*", "hooks": [{ "command": "node ~/.config/alma/skills/open-artifact/scripts/hook-attach.mjs", "timeout": 5000 }] }
+    ]
+  }
+}
+JSON
+```
 
 See [install.md](docs/install.md) for verification, configuration, and uninstall steps.
 

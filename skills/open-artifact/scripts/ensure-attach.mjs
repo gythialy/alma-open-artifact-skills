@@ -25,6 +25,33 @@ const logFile = path.join(home, "bridge.log");
 
 fs.mkdirSync(runDir, { recursive: true });
 
+// Two callers can ask at once: the hook on thread activation and an oa.mjs
+// command. Only one should spawn a bridge; the other returns as if it had.
+const lockFile = path.join(runDir, `${session}.lock`);
+for (let attempt = 0; ; attempt++) {
+  try {
+    fs.writeFileSync(lockFile, String(process.pid), { flag: "wx" });
+    break;
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    let age = Infinity;
+    try {
+      age = Date.now() - fs.statSync(lockFile).mtimeMs;
+    } catch {}
+    // A lock older than 15s belongs to a caller that died holding it.
+    if (age < 15000 || attempt > 3) {
+      console.log(`Open Artifact attach already in progress for ${session}.`);
+      process.exit(0);
+    }
+    fs.rmSync(lockFile, { force: true });
+  }
+}
+process.on("exit", () => {
+  try {
+    fs.rmSync(lockFile, { force: true });
+  } catch {}
+});
+
 function alive(pid) {
   if (!pid) return false;
   try {

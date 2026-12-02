@@ -30,6 +30,29 @@
 
    Expected output: `attached to <session>` or `already attached`.
 
+## Attach on thread activation (optional)
+
+With `~/.config/alma/hooks.json` in place, a thread attaches the moment it activates or is
+created, so an artifact page never opens on "agent offline". Alma watches the file; no restart.
+
+```json
+{
+  "hooks": {
+    "thread.activated": [
+      { "matcher": ".*", "hooks": [{ "command": "node ~/.config/alma/skills/open-artifact/scripts/hook-attach.mjs", "timeout": 5000 }] }
+    ],
+    "thread.created": [
+      { "matcher": ".*", "hooks": [{ "command": "node ~/.config/alma/skills/open-artifact/scripts/hook-attach.mjs", "timeout": 5000 }] }
+    ]
+  }
+}
+```
+
+The hook reads `{ hook, input: { threadId } }` from stdin and spawns `ensure-attach.mjs` detached,
+so it never blocks the app. This does not survive Alma being unreachable for more than about
+seven minutes: the bridge detaches itself then, and the next OA command or thread switch
+re-attaches.
+
 ## Verify the session is wired
 
 Run a read-only call through the wrapper, which attaches the thread and forwards

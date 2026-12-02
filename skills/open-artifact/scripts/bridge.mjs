@@ -56,6 +56,11 @@ function scheduleReconnect() {
 }
 
 function cleanupRegistration() {
+  // Only our own pid file: a newer bridge may already have replaced it.
+  try {
+    if (fs.readFileSync(pidFile, "utf8").trim() === String(process.pid)) fs.rmSync(pidFile, { force: true });
+  } catch {}
+  fs.rmSync(readyFile, { force: true });
   const sessionsFile = path.join(os.homedir(), ".agents", "open-artifact", "sessions.json");
   try {
     const data = JSON.parse(fs.readFileSync(sessionsFile, "utf8"));
