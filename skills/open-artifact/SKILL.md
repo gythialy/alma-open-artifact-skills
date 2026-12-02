@@ -12,15 +12,28 @@ allowed-tools:
 
 This personal skill shadows the external `open-artifact` skill so the Alma bridge survives `npx` updates. Never edit the external skill directory.
 
-## Before any OA command
-
-Run:
+## 铁律：只用包装脚本
 
 ```bash
-node ~/.config/alma/skills/open-artifact/scripts/ensure-attach.mjs
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs status          # 当前线程是否已 attach
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs artifact '<json>'
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs open art_xxx
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs comments '<json>'
 ```
 
-If it fails, stop and report the concrete error. Do not silently fall back to an unregistered session.
+`oa.mjs` 先跑 `ensure-attach`（幂等，已 attach 时直接返回），再带 `OPEN_ARTIFACT_HARNESS=alma` 和当前线程 id 转发给 upstream CLI。
+
+**不要**直接调 `~/.agents/skills/open-artifact/scripts/open-artifact.mjs`。直接调不会注册 session，OA 页面就显示「agent 不在线」，页面上「发送给 agent」也没有收件人 —— 2026-12-01 15:39 就是这么掉的。attach 失败就停下报错（含 `~/.config/alma/open-artifact/bridge.log`），不要静默降级成未注册的 session。
+
+## 归属
+
+画板若由 CLI 建过（`owner` 形如 `cli:ws:…` 或 `dsh:session-…`），先归到当前线程，否则页面同样没有收件人：
+
+```bash
+oa.mjs artifact '{"action":"adopt","url":"open-artifact://artifact/art_xxx"}'
+```
+
+返回的 `owner` 应是 `alma:<当前 thread id>`。
 
 ## Load the current upstream instructions
 
@@ -32,21 +45,10 @@ cat ~/.agents/skills/open-artifact/SKILL.md
 
 The upstream file is the source of truth for artifact format, authoring, checks, snapshots, comments, and sharing. This wrapper only adds the Alma session bridge.
 
-## Session-aware OA commands
-
-Prefix every `open-artifact.mjs` invocation with the current Alma thread so artifact ownership and comments route correctly:
-
-```bash
-OPEN_ARTIFACT_HARNESS=alma \
-OPEN_ARTIFACT_SESSION="$ALMA_THREAD_ID" \
-node ~/.agents/skills/open-artifact/scripts/open-artifact.mjs artifact '<json>'
-```
-
-Use the same environment for `comments` and `data` calls.
-
 ## Lifecycle
 
-- The attach script starts one lightweight bridge process for the current thread.
+- The attach script starts one lightweight bridge process per Alma thread and records `run/<thread>.{pid,ready}`.
 - The bridge stays alive while the Alma thread exists, reconnects after OA daemon restarts, and exits when the thread is deleted or Alma is unavailable.
-- No LaunchAgent or system supervisor is installed.
+- No LaunchAgent or system supervisor is installed (user's 2026-11-29 decision).
+- A bridge for an older thread does not cover a new one: every new thread needs its own attach, which is why `oa.mjs` attaches on every call.
 - If Alma is uninstalled, remove this personal skill and clean the OA `alma` harness/session registration; preserve unrelated artifact data.

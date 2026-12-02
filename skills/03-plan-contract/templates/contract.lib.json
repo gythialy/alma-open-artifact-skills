@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "track": "lib",
+  "stack": "none",
+  "module": "github.com/gythialy/g60870",
+  "packages": ["."],
+  "apiGolden": "testdata/api.golden.txt",
+  "goVersion": "1.27",
+  "symbols": [
+    { "name": "Connect", "kind": "func", "stability": "stable" },
+    { "name": "Master", "kind": "type", "stability": "stable" }
+  ],
+  "errors": ["ErrFileRefused"],
+  "semver": "minor",
+  "why": {
+    "apiGolden": "go doc -all 的输出入库，任何导出面变化都要人确认",
+    "errors": "sentinel 必须可被 errors.Is 命中"
+  }
+}

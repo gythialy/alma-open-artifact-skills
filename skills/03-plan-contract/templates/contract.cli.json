@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "track": "cli",
+  "stack": "none",
+  "binary": "iecscope",
+  "build": "go build -o build/iecscope .",
+  "globalFlags": ["--help", "--version"],
+  "commands": [
+    {
+      "name": "replay",
+      "usage": "iecscope replay <capture> [--speed 1x]",
+      "exit": { "ok": 0, "failure": 1, "usage": 2 },
+      "help": "testdata/help/replay.txt",
+      "json": {
+        "schema": "testdata/schema/replay.json",
+        "sample": "testdata/json/replay.json"
+      },
+      "probes": [
+        { "argv": [], "exit": 2, "why": "缺参数走 usage" },
+        { "argv": ["--nope"], "exit": 2, "why": "未知 flag 走 usage" }
+      ],
+      "stability": "stable"
+    }
+  ],
+  "why": {
+    "exit": "2 只给用法错误，运行失败一律 1，便于脚本区分",
+    "help": "golden 文本，改 usage 必须同时改这里"
+  }
+}

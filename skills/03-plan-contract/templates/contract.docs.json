@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "track": "docs",
+  "stack": "mkdocs",
+  "site": "mkdocs.yml",
+  "nav": ["index.md"],
+  "glossary": [],
+  "why": {
+    "nav": "导航即结构契约，新增页面必须同时进这里"
+  }
+}

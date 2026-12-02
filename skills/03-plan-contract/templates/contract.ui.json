@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "track": "ui",
+  "stack": "mygo",
+  "stackSkills": ["mygo-usage", "mygo-components"],
+  "baseline": "none",
+  "canvas": {
+    "url": "open-artifact://artifact/<id>",
+    "dir": "~/artifacts/<name>",
+    "hash": ""
+  },
+  "emit": {
+    "css": "docs/design/tokens.css",
+    "goTest": "ui/contract_gen_test.go",
+    "goPackage": "ui"
+  },
+  "artboards": [
+    { "id": "main-light", "size": [900, 420], "theme": "light" },
+    { "id": "main-dark", "size": [900, 420], "theme": "dark" }
+  ],
+  "tokens": {
+    "surface": { "light": "#f7f7f7", "dark": "#121212", "go": ["SurfaceLight", "SurfaceDark"] },
+    "onSurface": { "light": "#1b1b1b", "dark": "#e6e6e6", "go": ["OnSurfaceLight", "OnSurfaceDark"] },
+    "outline": { "light": "#d9d9d9", "dark": "#3a3a3a", "go": ["OutlineLight", "OutlineDark"] },
+    "primary": { "light": "#2f6fed", "dark": "#9dc0ff", "go": ["PrimaryLight", "PrimaryDark"] }
+  },
+  "geometry": {
+    "rowHeight": { "value": 30, "go": "RowHeight" },
+    "labelColumn": { "value": 210, "go": "LabelColumn" }
+  },
+  "typography": {
+    "body": { "size": 13, "weight": 400, "lineHeight": 18 },
+    "hint": { "size": 11.5, "weight": 400, "lineHeight": 16 }
+  },
+  "states": ["off", "listening", "attached"],
+  "contrast": {
+    "pairs": [
+      ["onSurface", "surface", 4.5],
+      ["primary", "surface", 3]
+    ]
+  },
+  "scan": {
+    "include": ["^ui/.*\\.go$"],
+    "allow": ["^ui/theme\\.go$", "^ui/contract_gen_test\\.go$"]
+  },
+  "exceptions": [],
+  "why": {
+    "tokens": "取自已批准画布；改值先改这里再重新 emit",
+    "geometry": "面板既有 30px 行高与 210px 标签列"
+  }
+}

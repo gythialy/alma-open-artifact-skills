@@ -17,8 +17,8 @@
 3. Copy the Alma-side pieces from this repo:
 
    ```bash
-   cp -R skills/open-artifact ~/.config/alma/skills/
-   cp -R skills/open-artifact-design-quality ~/.config/alma/skills/
+   cp -R skills/* ~/.config/alma/skills/
+   cp FLOW.md STACKS.md ~/.config/alma/
    cp -R artifact-types/verify ~/.agents/artifact-types/
    ```
 
@@ -32,17 +32,18 @@
 
 ## Verify the session is wired
 
-Run a read-only call with the session variables set:
+Run a read-only call through the wrapper, which attaches the thread and forwards
+the session itself:
 
 ```bash
-oa() {
-  OPEN_ARTIFACT_HARNESS=alma OPEN_ARTIFACT_SESSION="$ALMA_THREAD_ID" \
-    node ~/.agents/skills/open-artifact/scripts/open-artifact.mjs "$@"
-}
-
-oa artifact '{"action":"list","scope":"all"}'
-oa types check verify
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs status
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs artifact '{"action":"list","scope":"all"}'
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs types check verify
 ```
+
+Do not call `~/.agents/skills/open-artifact/scripts/open-artifact.mjs` directly:
+that registers no session, so the Artifact page reports the agent as offline and
+comments have no recipient.
 
 Then open an artifact page, leave a comment, and confirm it arrives in the Alma thread that owns the artifact. If two threads receive the same comment, check `OPEN_ARTIFACT_SESSION` and make sure the `*.ready` file is not left over from an old process.
 
@@ -67,7 +68,7 @@ These files are local state. They are not part of this repo.
 
 ## Uninstall
 
-1. Remove `~/.config/alma/skills/open-artifact/` and `~/.config/alma/skills/open-artifact-design-quality/`.
+1. Remove `~/.config/alma/skills/open-artifact/` and the pipeline skills you copied (`~/.config/alma/skills/0[1-8]-*/`), plus `~/.config/alma/FLOW.md` and `STACKS.md`.
 2. Remove `~/.agents/artifact-types/verify/`.
 3. Stop the per-thread bridge or let it exit when its thread is deleted.
 4. Clean `~/.config/alma/open-artifact/` runtime state.
