@@ -21,6 +21,7 @@ The pipeline is **stack-neutral**. A project declares its technical `stack` and 
 | `skills/06-check-parity/`                    | Contract ↔ canvas ↔ code: per-stack L0/L1 assertions, golden files, exit codes, JSON schema |
 | `skills/07-check-visual/`                    | UI only: screenshots as a fallback for judgement, never as the gate                         |
 | `skills/08-keep-taste/`                      | Turn a design correction into a project rule or a global one, on approval                   |
+| `skills/oa-liveness/`                        | Runbook for "agent offline": diagnose, repair, and self-test the attach chain                |
 | `skills/open-artifact/`                      | Personal wrapper that attaches the current Alma thread and injects session context          |
 | `skills/open-artifact/scripts/oa.mjs`        | The only entry point: attach, then forward to the upstream CLI with the thread id           |
 | `skills/open-artifact/scripts/hook-attach.mjs` | Alma hook: attach a thread the moment it activates                                       |

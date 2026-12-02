@@ -15,17 +15,19 @@ This personal skill shadows the external `open-artifact` skill so the Alma bridg
 ## 铁律：只用包装脚本
 
 ```bash
-node ~/.config/alma/skills/open-artifact/scripts/oa.mjs status          # 先确保 attach，再报告（失败 exit 1）
+node ~/.config/alma/skills/open-artifact/scripts/oa.mjs status          # 当前线程是否已 attach
 node ~/.config/alma/skills/open-artifact/scripts/oa.mjs artifact '<json>'
 node ~/.config/alma/skills/open-artifact/scripts/oa.mjs open art_xxx
 node ~/.config/alma/skills/open-artifact/scripts/oa.mjs comments '<json>'
 ```
 
-`oa.mjs` 对**每个**子命令（含 `status`）都先跑 `ensure-attach`（幂等，已 attach 时直接返回），再带 `OPEN_ARTIFACT_HARNESS=alma` 和当前线程 id 转发给 upstream CLI。`status` 也 attach 是有意的：一个只报「没连上」却不去连的 status 会骗人。
-
-装了 `hooks.json` 时，线程一激活就已经 attach；`status` 仍然值得跑，用来确认而不是用来触发。
+`oa.mjs` 先跑 `ensure-attach`（幂等，已 attach 时直接返回），再带 `OPEN_ARTIFACT_HARNESS=alma` 和当前线程 id 转发给 upstream CLI。
 
 **不要**直接调 `~/.agents/skills/open-artifact/scripts/open-artifact.mjs`。直接调不会注册 session，OA 页面就显示「agent 不在线」，页面上「发送给 agent」也没有收件人 —— 2026-12-01 15:39 就是这么掉的。attach 失败就停下报错（含 `~/.config/alma/open-artifact/bridge.log`），不要静默降级成未注册的 session。
+
+## 不在线时
+
+页面显示「agent 不在线」、或「发送给 agent」没有收件人，走 `oa-liveness` 的修复阶梯（status 自愈 → ensure-attach → hooks.json → owner → 清 local 状态）。本 skill 只管"每次调用都 attach"，排查过程不写在这里。
 
 ## 归属
 

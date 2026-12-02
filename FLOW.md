@@ -15,6 +15,8 @@
 
 技术栈登记（`mygo` / `compose` / `swiftui` / `web` / `mkdocs` / `none`，以及未登记栈怎么办）见 `~/.config/alma/STACKS.md`。
 
+旁路 skill（不在链路上，按需调用）：`motion-audit`（动效）、`platform-design-reference`（平台参考）、`oa-liveness`（Open Artifact 在线排查）。
+
 ## 链路
 
 ```text
